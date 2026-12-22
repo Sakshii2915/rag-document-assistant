@@ -14,11 +14,16 @@ from backend.app.schemas.chat import (
 from backend.app.services.retrieval_service import RetrievalService
 from backend.app.services.llm_service import LLMService
 from backend.app.core.logging import logger
+from backend.app.core.security import require_api_auth, enforce_rate_limit, enforce_daily_budget
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
 
-@router.post("/ask", response_model=AskQuestionResponse)
+@router.post(
+    "/ask",
+    response_model=AskQuestionResponse,
+    dependencies=[Depends(require_api_auth), Depends(enforce_rate_limit), Depends(enforce_daily_budget)],
+)
 def ask_question(request: AskQuestionRequest, db: Session = Depends(get_db)):
     """
     RAG Pipeline Endpoint:
@@ -101,10 +106,10 @@ def ask_question(request: AskQuestionRequest, db: Session = Depends(get_db)):
             conversation_history=recent_history
         )
     except Exception as e:
-        logger.error(f"Error generating answer: {e}")
+        logger.error(f"Error generating answer: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Answer generation error: {str(e)}"
+            detail="Answer generation failed. Please try again later.",
         )
 
     # 7. Persist Assistant Message

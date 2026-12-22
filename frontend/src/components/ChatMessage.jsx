@@ -147,7 +147,7 @@ export default function ChatMessage({ message, onSelectCitation }) {
                     <span className="px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 text-[10px] font-mono">
                       p. {src.page_number}
                     </span>
-                    {scorePercent && (
+                    {scorePercent !== null && scorePercent !== undefined && (
                       <span className="text-[10px] text-indigo-400 font-mono">
                         {scorePercent}%
                       </span>

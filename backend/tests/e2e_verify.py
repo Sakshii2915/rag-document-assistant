@@ -36,6 +36,16 @@ def run_e2e_verification():
     print("[*] RUNNING END-TO-END RAG DOCUMENT ASSISTANT VERIFICATION")
     print("=" * 70)
 
+    # Safety guard: refuse to wipe any non-SQLite database
+    if "sqlite" not in str(engine.url).lower():
+        raise RuntimeError(
+            f"Refusing to wipe non-SQLite database ({engine.url.drivername}) in e2e_verify.py."
+        )
+
+    # Ensure tables exist before cleaning on a fresh SQLite database
+    from backend.app.database.session import init_db
+    init_db()
+
     # Clean database tables for clean e2e run
     db = SessionLocal()
     try:
@@ -55,7 +65,7 @@ def run_e2e_verification():
     print(f"[OK] Health Status: {health_data['status']}")
     print(f"     Database Engine: {health_data['database']['engine']}")
     print(f"     Embedding Model: {health_data['embeddings']['model']} ({health_data['embeddings']['dimension']}d)")
-    print(f"     LLM Model: {health_data['llm']['model']} (Mock fallback enabled: {health_data['llm']['mock_fallback_enabled']})")
+    print(f"     LLM Model: {health_data['llm']['model']} (OpenAI configured: {health_data['llm'].get('openai_configured', False)})")
 
     # 2. Create Realistic Test PDF
     print("\n[Step 2] Generating Sample 3-Page Research Document...")

@@ -12,6 +12,7 @@ from backend.app.schemas.chat import (
     ConversationCreate,
     ChatMessageResponse,
 )
+from backend.app.core.security import require_api_auth, require_writable_mode
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -45,7 +46,12 @@ def list_conversations(db: Session = Depends(get_db)):
     return result
 
 
-@router.post("", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=ConversationResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_writable_mode)],
+)
 def create_conversation(data: ConversationCreate, db: Session = Depends(get_db)):
     """Creates a new conversation session."""
     conv = Conversation(
@@ -80,7 +86,11 @@ def get_conversation_messages(conversation_id: str, db: Session = Depends(get_db
     return messages
 
 
-@router.delete("/{conversation_id}", status_code=status.HTTP_200_OK)
+@router.delete(
+    "/{conversation_id}",
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_writable_mode), Depends(require_api_auth)],
+)
 def delete_conversation(conversation_id: str, db: Session = Depends(get_db)):
     """Deletes a conversation and its messages."""
     conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()

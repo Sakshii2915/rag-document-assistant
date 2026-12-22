@@ -1,20 +1,18 @@
-version: '3.8'
-
 services:
   db:
     image: pgvector/pgvector:pg16
     container_name: rag_pgvector_db
-    restart: always
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: rag_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-rag_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgvector_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d rag_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-rag_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -24,33 +22,55 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     container_name: rag_backend
-    restart: always
+    restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/rag_db
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-rag_db}
+      - USE_SQLITE_FALLBACK=${USE_SQLITE_FALLBACK:-false}
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
-      - EMBEDDING_MODEL=all-MiniLM-L6-v2
+      - MOCK_LLM_IF_NO_KEY=${MOCK_LLM_IF_NO_KEY:-false}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+      - EMBEDDING_DIMENSION=${EMBEDDING_DIMENSION:-384}
+      - ALLOW_FALLBACK_EMBEDDINGS=${ALLOW_FALLBACK_EMBEDDINGS:-false}
       - TOP_K=${TOP_K:-5}
       - SIMILARITY_THRESHOLD=${SIMILARITY_THRESHOLD:-0.25}
+      - DEFAULT_CHUNK_SIZE=${DEFAULT_CHUNK_SIZE:-600}
+      - DEFAULT_CHUNK_OVERLAP=${DEFAULT_CHUNK_OVERLAP:-100}
       - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-25}
+      - MAX_PDF_PAGES=${MAX_PDF_PAGES:-200}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:5173}
+      - API_AUTH_TOKEN=${API_AUTH_TOKEN:-}
+      - RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-20}
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     volumes:
       - ./storage/uploads:/app/storage/uploads
+      - hf_cache:/app/.cache/huggingface
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
     container_name: rag_frontend
-    restart: always
+    restart: unless-stopped
     ports:
-      - "5173:80"
+      - "5173:8080"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   pgvector_data:
+  hf_cache:

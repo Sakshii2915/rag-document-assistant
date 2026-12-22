@@ -36,6 +36,7 @@ export default function ChatInput({ onSendMessage, isLoading, disabled, placehol
           <textarea
             ref={textareaRef}
             rows={1}
+            maxLength={2000}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}

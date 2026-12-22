@@ -64,43 +64,47 @@ class PDFService:
             logger.error(f"Failed to open PDF {path.name}: {e}")
             raise CorruptedPDFError(f"Corrupted or invalid PDF file: {e}")
 
-        # Check encryption / password
-        if doc.is_encrypted or doc.needs_pass:
-            doc.close()
-            raise PasswordProtectedPDFError("PDF is password-protected. Please upload an unprotected PDF.")
-
-        total_pages = len(doc)
-        if total_pages == 0:
-            doc.close()
-            raise CorruptedPDFError("PDF contains 0 pages.")
-
         extracted_pages: List[Dict[str, Any]] = []
         total_text_length = 0
 
-        for page_idx in range(total_pages):
-            try:
-                page = doc.load_page(page_idx)
-                raw_text = page.get_text("text")
-                cleaned_text = cls.clean_text(raw_text)
-                page_num = page_idx + 1
+        try:
+            if doc.is_encrypted or doc.needs_pass:
+                raise PasswordProtectedPDFError("PDF is password-protected. Please upload an unprotected PDF.")
 
-                extracted_pages.append({
-                    "page_number": page_num,
-                    "text": cleaned_text,
-                    "char_count": len(cleaned_text),
-                    "word_count": len(cleaned_text.split()) if cleaned_text else 0
-                })
-                total_text_length += len(cleaned_text)
-            except Exception as e:
-                logger.warning(f"Error reading page {page_idx + 1} of {path.name}: {e}")
-                extracted_pages.append({
-                    "page_number": page_idx + 1,
-                    "text": "",
-                    "char_count": 0,
-                    "word_count": 0
-                })
+            total_pages = len(doc)
+            if total_pages == 0:
+                raise CorruptedPDFError("PDF contains 0 pages.")
 
-        doc.close()
+            from backend.app.core.config import settings
+            if total_pages > settings.MAX_PDF_PAGES:
+                raise PDFProcessingError(
+                    f"PDF has {total_pages} pages, exceeding maximum allowed limit of {settings.MAX_PDF_PAGES}."
+                )
+
+            for page_idx in range(total_pages):
+                try:
+                    page = doc.load_page(page_idx)
+                    raw_text = page.get_text("text")
+                    cleaned_text = cls.clean_text(raw_text)
+                    page_num = page_idx + 1
+
+                    extracted_pages.append({
+                        "page_number": page_num,
+                        "text": cleaned_text,
+                        "char_count": len(cleaned_text),
+                        "word_count": len(cleaned_text.split()) if cleaned_text else 0
+                    })
+                    total_text_length += len(cleaned_text)
+                except Exception as e:
+                    logger.warning(f"Error reading page {page_idx + 1} of {path.name}: {e}")
+                    extracted_pages.append({
+                        "page_number": page_idx + 1,
+                        "text": "",
+                        "char_count": 0,
+                        "word_count": 0
+                    })
+        finally:
+            doc.close()
 
         # Handle scanned PDFs where no extractable text exists
         if total_text_length == 0 or all(p["char_count"] < 10 for p in extracted_pages):

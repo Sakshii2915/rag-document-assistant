@@ -88,13 +88,13 @@ class VectorService:
                     c.chunk_index,
                     c.chunk_text,
                     c.chunk_metadata,
-                    1 - (e.embedding <=> :query_vector) AS similarity_score
+                    1 - (e.embedding <=> CAST(:query_vector AS vector)) AS similarity_score
                 FROM document_embeddings e
                 JOIN document_chunks c ON e.chunk_id = c.id
                 JOIN documents d ON c.document_id = d.id
-                WHERE (e.embedding <=> :query_vector) <= :max_distance
+                WHERE (e.embedding <=> CAST(:query_vector AS vector)) <= :max_distance
                 {doc_filter}
-                ORDER BY similarity_score DESC
+                ORDER BY e.embedding <=> CAST(:query_vector AS vector) ASC
                 LIMIT :top_k
             """)
 
@@ -114,6 +114,11 @@ class VectorService:
             return results
 
         except Exception as e:
+            self.db.rollback()
+            from backend.app.core.config import settings
+            if settings.is_production and not settings.USE_SQLITE_FALLBACK:
+                logger.error(f"PostgreSQL pgvector search error: {e}")
+                raise
             logger.error(f"PostgreSQL pgvector search error: {e}. Falling back to Python cosine search.")
             return self._search_sqlite(query_vector, top_k, threshold, document_ids)
 
