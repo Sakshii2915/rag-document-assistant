@@ -1,7 +1,7 @@
 """
 Benchmark script: local all-MiniLM-L6-v2 vs OpenAI text-embedding-3-small.
 Measures REAL RSS memory delta, load latency, encoding latency, and Top-1/MRR retrieval accuracy
-on whatever providers are actually available in the current environment.
+on a SMALL 5-DOCUMENT SYNTHETIC SMOKE CORPUS (NOT representative of general production retrieval accuracy).
 Never fabricates measurements.
 
 Usage:
