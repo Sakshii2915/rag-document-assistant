@@ -39,8 +39,8 @@ class Settings(BaseSettings):
     )
 
     # Embedding & RAG Settings
-    EMBEDDING_MODEL: str = Field(default="all-MiniLM-L6-v2", description="Sentence Transformers model name")
-    EMBEDDING_DIMENSION: int = Field(default=384, description="Embedding dimension for all-MiniLM-L6-v2")
+    EMBEDDING_MODEL: str = Field(default="BAAI/bge-small-en-v1.5", description="FastEmbed ONNX embedding model name")
+    EMBEDDING_DIMENSION: int = Field(default=384, description="Embedding dimension for BAAI/bge-small-en-v1.5")
     TOP_K: int = Field(default=5, description="Default number of chunks to retrieve")
     SIMILARITY_THRESHOLD: float = Field(default=0.25, description="Minimum cosine similarity score (0.0 to 1.0)")
 

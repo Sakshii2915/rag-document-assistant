@@ -1,37 +1,50 @@
 import hashlib
+import threading
 import numpy as np
-from typing import List
+from typing import Dict, List
 from backend.app.core.config import settings
 from backend.app.core.logging import logger
 
-_model_instance = None
+_model_instances: Dict[str, object] = {}
+_model_lock = threading.Lock()
+
+
+_MODEL_ALIASES = {
+    "all-MiniLM-L6-v2": "sentence-transformers/all-MiniLM-L6-v2",
+}
 
 
 class EmbeddingService:
+    """Lightweight ONNX embedding service powered by FastEmbed (384-dim, zero PyTorch)."""
+
     def __init__(self, model_name: str = None):
-        self.model_name = model_name or settings.EMBEDDING_MODEL
+        raw_name = (model_name or settings.EMBEDDING_MODEL).strip()
+        self.model_name = _MODEL_ALIASES.get(raw_name, raw_name)
         self.dimension = settings.EMBEDDING_DIMENSION
 
     def _get_model(self):
-        global _model_instance
-        if _model_instance is None:
+        with _model_lock:
+            cached = _model_instances.get(self.model_name)
+            if cached is not None:
+                return cached
             try:
-                from sentence_transformers import SentenceTransformer
-                logger.info(f"Loading SentenceTransformer model: {self.model_name}...")
-                try:
-                    _model_instance = SentenceTransformer(self.model_name, local_files_only=True)
-                except Exception:
-                    _model_instance = SentenceTransformer(self.model_name)
-                logger.info(f"Model {self.model_name} loaded successfully.")
+                from fastembed import TextEmbedding
+                logger.info(f"Loading FastEmbed ONNX model: {self.model_name}...")
+                model = TextEmbedding(model_name=self.model_name)
+                _model_instances[self.model_name] = model
+                logger.info(f"FastEmbed model {self.model_name} loaded successfully.")
+                return model
             except Exception as e:
-                logger.error(f"Failed to load SentenceTransformer ({e}). Using deterministic fallback embedder.")
-                _model_instance = "FALLBACK"
-        return _model_instance
+                if settings.is_production:
+                    raise RuntimeError(f"Failed to load FastEmbed model '{self.model_name}' in production: {e}") from e
+                logger.error(f"Failed to load FastEmbed ({e}). Using deterministic fallback embedder (dev only).")
+                _model_instances[self.model_name] = "FALLBACK"
+                return "FALLBACK"
 
     def _fallback_embedding(self, text: str) -> List[float]:
         """
         Generates a deterministic 384-dimensional unit vector from text hash.
-        Used as a robust fallback if torch/transformers isn't loaded or in fast testing.
+        Used only in isolated non-production environments if FastEmbed cannot be loaded.
         """
         seed = int(hashlib.md5(text.encode("utf-8")).hexdigest()[:8], 16)
         rng = np.random.RandomState(seed)
@@ -51,11 +64,14 @@ class EmbeddingService:
             return self._fallback_embedding(text)
 
         try:
-            vector = model.encode(text, normalize_embeddings=True)
-            if hasattr(vector, "tolist"):
-                return vector.tolist()
-            return list(vector)
+            vec = next(model.embed([text]))
+            result = vec.tolist() if hasattr(vec, "tolist") else list(vec)
+            if len(result) != self.dimension:
+                raise ValueError(f"Expected {self.dimension}-dim embedding, got {len(result)}")
+            return result
         except Exception as e:
+            if settings.is_production:
+                raise RuntimeError(f"Embedding generation failed in production: {e}") from e
             logger.error(f"Error generating embedding: {e}. Using deterministic fallback.")
             return self._fallback_embedding(text)
 
@@ -69,13 +85,10 @@ class EmbeddingService:
             return [self._fallback_embedding(t) for t in texts]
 
         try:
-            embeddings = model.encode(
-                texts,
-                batch_size=batch_size,
-                show_progress_bar=False,
-                normalize_embeddings=True
-            )
+            embeddings = list(model.embed(texts, batch_size=batch_size))
             return [vec.tolist() if hasattr(vec, "tolist") else list(vec) for vec in embeddings]
         except Exception as e:
+            if settings.is_production:
+                raise RuntimeError(f"Batch embedding generation failed in production: {e}") from e
             logger.error(f"Error in batch embedding generation: {e}. Using fallback.")
             return [self._fallback_embedding(t) for t in texts]
