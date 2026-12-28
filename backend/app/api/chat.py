@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.database.session import get_db
 from backend.app.models.chat import Conversation, ChatMessage
+from backend.app.models.document import Document
 from backend.app.schemas.chat import (
     AskQuestionRequest,
     AskQuestionResponse,
@@ -14,19 +15,24 @@ from backend.app.schemas.chat import (
 from backend.app.services.retrieval_service import RetrievalService
 from backend.app.services.llm_service import LLMService
 from backend.app.core.logging import logger
+from backend.app.core.security import enforce_chat_rate_limit
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
 
 @router.post("/ask", response_model=AskQuestionResponse)
-def ask_question(request: AskQuestionRequest, db: Session = Depends(get_db)):
+def ask_question(
+    request: AskQuestionRequest,
+    db: Session = Depends(get_db),
+    visitor_id: str = Depends(enforce_chat_rate_limit),
+):
     """
     RAG Pipeline Endpoint:
-    1. Validates query and conversation
+    1. Validates query, visitor session, and conversation/document ownership
     2. Persists user question
-    3. Retrieves top-k relevant document chunks via vector similarity
+    3. Retrieves top-k relevant document chunks owned by the visitor
     4. Formats grounded context
-    5. Calls OpenAI LLM (or mock fallback)
+    5. Calls OpenAI/Groq LLM (or dev mock fallback)
     6. Persists assistant answer with citations
     7. Returns complete response
     """
@@ -37,9 +43,12 @@ def ask_question(request: AskQuestionRequest, db: Session = Depends(get_db)):
             detail="Question cannot be empty."
         )
 
-    # 1. Resolve or create Conversation
+    # 1. Resolve or create Conversation owned by visitor
     if request.conversation_id:
-        conv = db.query(Conversation).filter(Conversation.id == request.conversation_id).first()
+        conv = db.query(Conversation).filter(
+            Conversation.id == request.conversation_id,
+            Conversation.owner_id == visitor_id,
+        ).first()
         if not conv:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -50,11 +59,29 @@ def ask_question(request: AskQuestionRequest, db: Session = Depends(get_db)):
         title = question_text[:45] + "..." if len(question_text) > 45 else question_text
         conv = Conversation(
             id=str(uuid.uuid4()),
+            owner_id=visitor_id,
             title=title
         )
         db.add(conv)
         db.commit()
         db.refresh(conv)
+
+    # 1b. Scope retrieval strictly to documents owned by the current visitor
+    owned_doc_ids = [
+        row[0]
+        for row in db.query(Document.id).filter(Document.owner_id == visitor_id).all()
+    ]
+    if request.document_ids:
+        owned_set = set(owned_doc_ids)
+        unauthorized = [doc_id for doc_id in request.document_ids if doc_id not in owned_set]
+        if unauthorized:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="One or more requested documents were not found."
+            )
+        scoped_doc_ids = list(request.document_ids)
+    else:
+        scoped_doc_ids = owned_doc_ids
 
     # 2. Persist User Message
     user_msg_id = str(uuid.uuid4())
@@ -74,7 +101,7 @@ def ask_question(request: AskQuestionRequest, db: Session = Depends(get_db)):
         query=question_text,
         top_k=request.top_k,
         similarity_threshold=request.similarity_threshold,
-        document_ids=request.document_ids
+        document_ids=scoped_doc_ids
     )
 
     # 4. Construct context for LLM

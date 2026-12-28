@@ -24,6 +24,7 @@ from backend.app.services.chunking_service import ChunkingService
 from backend.app.services.embedding_service import EmbeddingService
 from backend.app.core.config import settings
 from backend.app.core.logging import logger
+from backend.app.core.security import get_current_visitor_id, enforce_upload_rate_limit
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -33,7 +34,8 @@ async def upload_document(
     file: UploadFile = File(...),
     chunk_size: Optional[int] = Form(None),
     chunk_overlap: Optional[int] = Form(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    visitor_id: str = Depends(enforce_upload_rate_limit),
 ):
     """
     Uploads and processes a PDF document:
@@ -75,6 +77,12 @@ async def upload_document(
                 detail=f"File exceeds maximum allowed size of {settings.MAX_FILE_SIZE_MB}MB."
             )
 
+        if not content.lstrip().startswith(b"%PDF-"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid PDF header. File content does not appear to be a valid PDF document."
+            )
+
         with open(destination_path, "wb") as f:
             f.write(content)
 
@@ -88,6 +96,7 @@ async def upload_document(
     doc_id = str(uuid.uuid4())
     doc = Document(
         id=doc_id,
+        owner_id=visitor_id,
         filename=clean_filename,
         file_path=str(destination_path),
         file_size=file_size,
@@ -183,25 +192,41 @@ async def upload_document(
 
 
 @router.get("", response_model=List[DocumentResponse])
-def list_documents(db: Session = Depends(get_db)):
-    """Lists all uploaded documents with metadata and processing statuses."""
-    docs = db.query(Document).order_by(Document.upload_timestamp.desc()).all()
+def list_documents(
+    db: Session = Depends(get_db),
+    visitor_id: str = Depends(get_current_visitor_id),
+):
+    """Lists uploaded documents owned by the current visitor."""
+    docs = (
+        db.query(Document)
+        .filter(Document.owner_id == visitor_id)
+        .order_by(Document.upload_timestamp.desc())
+        .all()
+    )
     return docs
 
 
 @router.get("/{document_id}", response_model=DocumentDetailResponse)
-def get_document(document_id: str, db: Session = Depends(get_db)):
-    """Retrieves detailed information for a single document, including its chunks."""
-    doc = db.query(Document).filter(Document.id == document_id).first()
+def get_document(
+    document_id: str,
+    db: Session = Depends(get_db),
+    visitor_id: str = Depends(get_current_visitor_id),
+):
+    """Retrieves detailed information for a single document owned by the current visitor."""
+    doc = db.query(Document).filter(Document.id == document_id, Document.owner_id == visitor_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
     return doc
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_200_OK)
-def delete_document(document_id: str, db: Session = Depends(get_db)):
-    """Deletes a document, its chunks, embeddings, and physical file from disk."""
-    doc = db.query(Document).filter(Document.id == document_id).first()
+def delete_document(
+    document_id: str,
+    db: Session = Depends(get_db),
+    visitor_id: str = Depends(get_current_visitor_id),
+):
+    """Deletes a document owned by the current visitor, its chunks, embeddings, and physical file."""
+    doc = db.query(Document).filter(Document.id == document_id, Document.owner_id == visitor_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 

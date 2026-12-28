@@ -44,6 +44,7 @@ export default function App() {
 
   const fetchInitialData = async () => {
     try {
+      await api.ensureSession().catch(() => null);
       const [healthData, docsData, convsData] = await Promise.all([
         api.getHealth().catch(() => null),
         api.getDocuments().catch(() => []),

@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from backend.app.core.config import settings
 from backend.app.core.logging import setup_logging, logger
+from backend.app.core.security import get_current_visitor_id, sign_visitor_id, validate_production_session_secret
 from backend.app.database.session import init_db, engine, is_sqlite_fallback
 from backend.app.api.documents import router as documents_router
 from backend.app.api.conversations import router as conversations_router
@@ -17,6 +18,7 @@ async def lifespan(app: FastAPI):
     # Startup
     setup_logging()
     logger.info("Starting up RAG-Based Document Assistant...")
+    validate_production_session_secret()
     init_db()
     yield
     # Shutdown
@@ -77,15 +79,26 @@ def health_check():
             "pgvector_ready": pgvector_ready
         },
         "llm": {
-            "model": settings.OPENAI_MODEL,
-            "openai_configured": bool(settings.OPENAI_API_KEY and not settings.OPENAI_API_KEY.startswith("your-")),
-            "mock_fallback_enabled": settings.MOCK_LLM_IF_NO_KEY
+            "provider": settings.effective_llm_provider,
+            "model": settings.GROQ_MODEL if settings.effective_llm_provider == "groq" else settings.OPENAI_MODEL,
+            "configured": settings.is_llm_configured,
+            "openai_configured": settings.is_openai_configured,
+            "groq_configured": settings.is_groq_configured,
+            "mock_fallback_enabled": settings.effective_mock_fallback,
         },
         "embeddings": {
             "model": settings.EMBEDDING_MODEL,
             "dimension": settings.EMBEDDING_DIMENSION
         }
     }
+
+
+# Session Initialization (returns signed opaque visitor token without exposing secrets)
+@app.get(f"{settings.API_V1_STR}/session", tags=["Session"])
+def get_or_create_session(request: Request, response: Response):
+    """Issue or validate an isolated visitor session token."""
+    visitor_id = get_current_visitor_id(request, response)
+    return {"session_token": sign_visitor_id(visitor_id)}
 
 
 # Include API Routers

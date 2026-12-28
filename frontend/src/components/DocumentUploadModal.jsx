@@ -50,8 +50,8 @@ export default function DocumentUploadModal({ isOpen, onClose, onUploadSuccess }
       setErrorMessage('Invalid file format. Only PDF files are supported.');
       return;
     }
-    if (selectedFile.size > 25 * 1024 * 1024) {
-      setErrorMessage('File size exceeds the 25MB limit.');
+    if (selectedFile.size > 10 * 1024 * 1024) {
+      setErrorMessage('File size exceeds the 10MB limit.');
       return;
     }
     setFile(selectedFile);
@@ -132,8 +132,16 @@ export default function DocumentUploadModal({ isOpen, onClose, onUploadSuccess }
           </button>
         </div>
 
+        {/* Public Demo Privacy Warning */}
+        <div className="mt-4 flex items-start space-x-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed">
+          <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+          <span>
+            <strong>Public Demo Notice:</strong> Uploaded documents are indexed in a shared demo workspace. Do not upload confidential, private, or sensitive files.
+          </span>
+        </div>
+
         {/* Upload Dropzone */}
-        <div className="mt-5 space-y-4">
+        <div className="mt-4 space-y-4">
           {!file ? (
             <div
               onDragOver={handleDragOver}
@@ -164,7 +172,7 @@ export default function DocumentUploadModal({ isOpen, onClose, onUploadSuccess }
                 Click to browse or drag and drop your PDF here
               </p>
               <p className="text-xs text-slate-400 mt-1">
-                Supports readable PDFs up to 25MB (scanned OCR not supported)
+                Supports readable PDFs up to 10MB (scanned OCR not supported)
               </p>
             </div>
           ) : (

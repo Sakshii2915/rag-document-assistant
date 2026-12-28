@@ -75,7 +75,9 @@ class VectorService:
                 "top_k": top_k
             }
 
-            if document_ids:
+            if document_ids is not None:
+                if len(document_ids) == 0:
+                    return []
                 doc_filter = "AND c.document_id = ANY(:doc_ids)"
                 params["doc_ids"] = document_ids
 
@@ -131,7 +133,9 @@ class VectorService:
             .join(Document, DocumentChunk.document_id == Document.id)
         )
 
-        if document_ids:
+        if document_ids is not None:
+            if len(document_ids) == 0:
+                return []
             query = query.filter(DocumentChunk.document_id.in_(document_ids))
 
         rows = query.all()
