@@ -67,25 +67,25 @@ export default function DocumentListModal({
     switch (status) {
       case 'completed':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
             <CheckCircle className="w-3 h-3" /> Indexed
           </span>
         );
       case 'processing':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
             <Loader2 className="w-3 h-3 animate-spin" /> Processing
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-50 text-rose-700 border border-rose-200">
             <AlertCircle className="w-3 h-3" /> Failed
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-700 text-slate-300">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-stone-100 text-stone-600">
             <Clock className="w-3 h-3" /> Pending
           </span>
         );
@@ -93,31 +93,31 @@ export default function DocumentListModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 text-slate-100 flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/40 backdrop-blur-sm animate-fadeIn">
+      <div className="relative w-full max-w-3xl bg-white border border-stone-200 rounded-2xl shadow-xl p-6 text-stone-900 flex flex-col max-h-[85vh]">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800 flex-shrink-0">
+        <div className="flex items-center justify-between pb-4 border-b border-stone-200 flex-shrink-0">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400">
+            <div className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
               <Files className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-100">Document Management</h3>
-              <p className="text-xs text-slate-400">
+              <h3 className="text-sm font-semibold text-stone-900">Document Management</h3>
+              <p className="text-xs text-stone-500">
                 {documents.length} document{documents.length === 1 ? '' : 's'} stored in PostgreSQL & vector store
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+            className="p-1 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 p-3 bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs rounded-lg">
+          <div className="mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg">
             {error}
           </div>
         )}
@@ -126,17 +126,17 @@ export default function DocumentListModal({
         <div className="mt-4 overflow-y-auto flex-1 space-y-3 pr-1">
           {documents.length === 0 ? (
             <div className="py-16 text-center">
-              <Files className="w-12 h-12 mx-auto mb-3 opacity-20 text-slate-400" />
-              <p className="text-sm font-medium text-slate-300">No documents in library</p>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                Upload your research papers, corporate reports, or manuals to enable vector search and AI assistance.
+              <Files className="w-12 h-12 mx-auto mb-3 opacity-25 text-stone-400" />
+              <p className="text-sm font-medium text-stone-800">No documents in library</p>
+              <p className="text-xs text-stone-500 mt-1 max-w-sm mx-auto">
+                Upload your research papers, corporate reports, or manuals to enable vector search and Q&A.
               </p>
               <button
                 onClick={() => {
                   onClose();
                   onOpenUpload();
                 }}
-                className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg shadow-md transition-all active:scale-95"
+                className="mt-4 px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-medium rounded-lg shadow-sm transition-all active:scale-95"
               >
                 Upload First PDF
               </button>
@@ -147,35 +147,35 @@ export default function DocumentListModal({
               return (
                 <div
                   key={doc.id}
-                  className="p-4 rounded-xl bg-slate-850 border border-slate-800/80 hover:border-slate-700 transition-all flex items-center justify-between group"
+                  className="p-4 rounded-xl bg-[#FAF9F6] border border-stone-200 hover:border-stone-300 transition-all flex items-center justify-between group"
                 >
                   <div className="flex items-center space-x-3.5 truncate pr-4">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-600/10 text-indigo-400 flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center flex-shrink-0">
                       <FileText className="w-5 h-5" />
                     </div>
                     <div className="truncate">
                       <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-medium text-slate-100 truncate">{doc.filename}</h4>
+                        <h4 className="text-sm font-medium text-stone-900 truncate">{doc.filename}</h4>
                         {renderStatusBadge(doc.processing_status)}
                       </div>
 
-                      <div className="flex items-center gap-4 mt-1 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-4 mt-1 text-[11px] text-stone-500">
                         <span className="flex items-center gap-1">
-                          <HardDrive className="w-3 h-3 text-slate-400" />
+                          <HardDrive className="w-3 h-3 text-stone-400" />
                           {formatBytes(doc.file_size)}
                         </span>
                         <span className="flex items-center gap-1">
-                          <Layers className="w-3 h-3 text-slate-400" />
+                          <Layers className="w-3 h-3 text-stone-400" />
                           {doc.total_chunks} Chunks ({doc.total_pages} Pages)
                         </span>
                         <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-slate-400" />
+                          <Calendar className="w-3 h-3 text-stone-400" />
                           {formatDate(doc.upload_timestamp)}
                         </span>
                       </div>
 
                       {doc.error_message && (
-                        <p className="text-[11px] text-rose-400 mt-1 truncate">
+                        <p className="text-[11px] text-rose-600 mt-1 truncate">
                           Error: {doc.error_message}
                         </p>
                       )}
@@ -187,10 +187,10 @@ export default function DocumentListModal({
                       onClick={() => handleDelete(doc.id, doc.filename)}
                       disabled={isDeleting}
                       title="Delete document and remove all vector embeddings"
-                      className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors disabled:opacity-50"
+                      className="p-2 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-stone-200/70 transition-colors disabled:opacity-50"
                     >
                       {isDeleting ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-rose-400" />
+                        <Loader2 className="w-4 h-4 animate-spin text-rose-600" />
                       ) : (
                         <Trash2 className="w-4 h-4" />
                       )}
@@ -203,11 +203,11 @@ export default function DocumentListModal({
         </div>
 
         {/* Footer */}
-        <div className="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 flex-shrink-0">
+        <div className="mt-4 pt-4 border-t border-stone-200 flex items-center justify-between text-xs text-stone-500 flex-shrink-0">
           <span>Deleting a document cascades to all chunks and embeddings.</span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors"
+            className="px-4 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg transition-colors"
           >
             Close
           </button>

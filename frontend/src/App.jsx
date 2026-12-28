@@ -202,7 +202,7 @@ export default function App() {
   const currentConvTitle = conversations.find((c) => c.id === currentConversationId)?.title;
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 font-sans">
+    <div className="flex h-screen w-screen overflow-hidden bg-[#FAF9F6] font-sans text-stone-900">
       {/* Sidebar */}
       <Sidebar
         conversations={conversations}
@@ -216,7 +216,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-900/30">
+      <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FAF9F6]">
         {/* Header */}
         <Header
           activeTitle={currentConvTitle}
@@ -231,8 +231,8 @@ export default function App() {
         {/* Chat / Messages Container */}
         <div className="flex-1 overflow-y-auto flex flex-col">
           {isLoadingMessages ? (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-xs gap-2">
-              <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
+            <div className="flex-1 flex items-center justify-center text-stone-500 text-xs gap-2">
+              <Loader2 className="w-5 h-5 animate-spin text-teal-700" />
               <span>Loading conversation history...</span>
             </div>
           ) : messages.length === 0 ? (
@@ -242,7 +242,7 @@ export default function App() {
               onSelectPrompt={handleSendMessage}
             />
           ) : (
-            <div className="divide-y divide-slate-800/20 max-w-4xl w-full mx-auto pb-4">
+            <div className="divide-y divide-stone-200/70 max-w-4xl w-full mx-auto pb-4">
               {messages.map((msg) => (
                 <ChatMessage
                   key={msg.id}
@@ -252,11 +252,11 @@ export default function App() {
               ))}
 
               {isGenerating && (
-                <div className="py-4 px-6 flex items-center space-x-3 text-xs text-indigo-300">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center animate-pulse">
+                <div className="py-4 px-6 flex items-center space-x-3 text-xs text-stone-600">
+                  <div className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center">
                     <Loader2 className="w-4 h-4 animate-spin" />
                   </div>
-                  <span>Searching vector database, retrieving relevant context & synthesizing answer...</span>
+                  <span>Searching document index & preparing answer...</span>
                 </div>
               )}
               <div ref={messagesEndRef} />

@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { 
   User, 
-  Sparkles, 
+  BookOpen, 
   Bookmark, 
   Copy, 
   Check, 
-  FileText,
-  AlertCircle
+  FileText
 } from 'lucide-react';
 
 export default function ChatMessage({ message, onSelectCitation }) {
@@ -41,7 +40,7 @@ export default function ChatMessage({ message, onSelectCitation }) {
         return (
           <blockquote 
             key={idx} 
-            className="border-l-2 border-indigo-500 pl-3 py-1 my-1 text-slate-300 italic bg-indigo-500/5 rounded-r"
+            className="border-l-2 border-teal-700 pl-3 py-1 my-1 text-stone-700 italic bg-teal-50/70 rounded-r"
           >
             {renderInlineMarkdown(line.substring(1).trim())}
           </blockquote>
@@ -51,14 +50,14 @@ export default function ChatMessage({ message, onSelectCitation }) {
       // Bullet point
       if (line.trim().startsWith('- ') || line.trim().startsWith('* ')) {
         return (
-          <li key={idx} className="ml-4 list-disc text-slate-200 my-0.5">
+          <li key={idx} className="ml-4 list-disc text-stone-800 my-0.5">
             {renderInlineMarkdown(line.trim().substring(2))}
           </li>
         );
       }
 
       return (
-        <p key={idx} className="my-1 text-slate-200 leading-relaxed">
+        <p key={idx} className="my-1 text-stone-800 leading-relaxed">
           {renderInlineMarkdown(line)}
         </p>
       );
@@ -70,25 +69,25 @@ export default function ChatMessage({ message, onSelectCitation }) {
     const parts = text.split(/(\*\*.*?\*\*|\*.*?\*)/g);
     return parts.map((part, i) => {
       if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={i} className="text-white font-semibold">{part.slice(2, -2)}</strong>;
+        return <strong key={i} className="text-stone-950 font-semibold">{part.slice(2, -2)}</strong>;
       }
       if (part.startsWith('*') && part.endsWith('*')) {
-        return <em key={i} className="text-indigo-200 italic">{part.slice(1, -1)}</em>;
+        return <em key={i} className="text-stone-700 italic">{part.slice(1, -1)}</em>;
       }
       return part;
     });
   };
 
   return (
-    <div className={`py-4 px-4 sm:px-6 flex gap-4 ${isAssistant ? 'bg-slate-900/40 border-y border-slate-800/40' : ''}`}>
+    <div className={`py-5 px-4 sm:px-6 flex gap-4 ${isAssistant ? 'bg-white border-y border-stone-200/70' : ''}`}>
       {/* Avatar */}
       <div className="flex-shrink-0 mt-0.5">
         {isAssistant ? (
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-md shadow-indigo-600/20 text-white">
-            <Sparkles className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-lg bg-teal-700 flex items-center justify-center shadow-sm text-white">
+            <BookOpen className="w-4 h-4" />
           </div>
         ) : (
-          <div className="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300">
+          <div className="w-8 h-8 rounded-lg bg-stone-200 border border-stone-300 flex items-center justify-center text-stone-700">
             <User className="w-4 h-4" />
           </div>
         )}
@@ -98,10 +97,10 @@ export default function ChatMessage({ message, onSelectCitation }) {
       <div className="flex-1 min-w-0 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <span className="text-xs font-semibold text-slate-200">
+            <span className="text-xs font-semibold text-stone-900">
               {isAssistant ? 'Document Assistant' : 'You'}
             </span>
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[10px] text-stone-400">
               {formatTimestamp(message.created_at)}
             </span>
           </div>
@@ -109,9 +108,9 @@ export default function ChatMessage({ message, onSelectCitation }) {
           <button
             onClick={copyToClipboard}
             title="Copy message"
-            className="text-slate-400 hover:text-slate-300 p-1 rounded transition-colors"
+            className="text-stone-400 hover:text-stone-700 p-1 rounded transition-colors"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
         </div>
 
@@ -122,9 +121,9 @@ export default function ChatMessage({ message, onSelectCitation }) {
 
         {/* Sources / Citations list */}
         {isAssistant && message.sources && message.sources.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-slate-800/60">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
-              <Bookmark className="w-3 h-3 text-indigo-400" />
+          <div className="mt-3 pt-3 border-t border-stone-100">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-2">
+              <Bookmark className="w-3 h-3 text-teal-700" />
               <span>Grounding Sources ({message.sources.length} cited)</span>
             </div>
 
@@ -138,17 +137,17 @@ export default function ChatMessage({ message, onSelectCitation }) {
                   <button
                     key={idx}
                     onClick={() => onSelectCitation(src)}
-                    className="flex items-center space-x-2 px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-750 border border-slate-700/80 hover:border-indigo-500/50 text-[11px] text-slate-300 transition-all text-left active:scale-95 group"
+                    className="flex items-center space-x-2 px-2.5 py-1.5 rounded-lg bg-[#FAF9F6] hover:bg-teal-50 border border-stone-200 hover:border-teal-300 text-[11px] text-stone-700 transition-all text-left active:scale-95 group"
                   >
-                    <FileText className="w-3 h-3 text-indigo-400 flex-shrink-0 group-hover:scale-110 transition-transform" />
-                    <span className="font-medium text-slate-200 truncate max-w-[160px]">
+                    <FileText className="w-3 h-3 text-teal-700 flex-shrink-0 group-hover:scale-110 transition-transform" />
+                    <span className="font-medium text-stone-900 truncate max-w-[160px]">
                       {src.document_name}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 text-[10px] font-mono">
+                    <span className="px-1.5 py-0.5 rounded bg-stone-200/70 text-stone-700 text-[10px] font-mono">
                       p. {src.page_number}
                     </span>
                     {scorePercent && (
-                      <span className="text-[10px] text-indigo-400 font-mono">
+                      <span className="text-[10px] text-teal-700 font-mono font-medium">
                         {scorePercent}%
                       </span>
                     )}

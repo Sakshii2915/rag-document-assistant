@@ -4,11 +4,11 @@
 
 @layer base {
   body {
-    @apply bg-slate-950 text-slate-100 font-sans antialiased overflow-hidden;
+    @apply bg-[#FAF9F6] text-stone-900 font-sans antialiased overflow-hidden;
   }
 }
 
-/* Custom modern scrollbars */
+/* Subtle editorial scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -19,23 +19,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #d6d3cd;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
-
-/* Glassmorphism utility */
-.glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.glass-card {
-  background: rgba(30, 41, 59, 0.6);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #a8a29e;
 }
