@@ -31,7 +31,9 @@ def normalize_database_url(raw_url: str) -> str:
 
 @event.listens_for(Engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
-    """Enforces SQLite foreign keys on all connection pools."""
+    """Enforces SQLite foreign keys only on SQLite connections (never on PostgreSQL)."""
+    if "sqlite" not in type(dbapi_connection).__module__.lower():
+        return
     try:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")

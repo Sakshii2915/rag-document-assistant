@@ -32,6 +32,18 @@ def test_strict_postgres_mode_rejects_sqlite_and_fails_loudly():
             )
 
 
+def test_sqlite_pragma_listener_skips_non_sqlite_connections():
+    from backend.app.database.session import set_sqlite_pragma
+
+    class FakePostgresConn:
+        __module__ = "psycopg2.extensions"
+
+        def cursor(self):
+            raise AssertionError("PRAGMA must not run on PostgreSQL connections")
+
+    set_sqlite_pragma(FakePostgresConn(), None)
+
+
 def test_cors_origins_env_parsing_and_upload_limit():
     cfg = Settings(_env_file=None, CORS_ORIGINS="https://rag-demo.vercel.app,http://localhost:5173")
     assert cfg.CORS_ORIGINS == ["https://rag-demo.vercel.app", "http://localhost:5173"]
