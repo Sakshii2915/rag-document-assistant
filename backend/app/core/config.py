@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = Field(default="BAAI/bge-small-en-v1.5", description="FastEmbed ONNX embedding model name")
     EMBEDDING_DIMENSION: int = Field(default=384, description="Embedding dimension for BAAI/bge-small-en-v1.5")
     TOP_K: int = Field(default=5, description="Default number of chunks to retrieve")
-    SIMILARITY_THRESHOLD: float = Field(default=0.25, description="Minimum cosine similarity score (0.0 to 1.0)")
+    SIMILARITY_THRESHOLD: float = Field(default=0.15, description="Minimum cosine similarity score (0.0 to 1.0)")
 
     # Chunking Settings
     DEFAULT_CHUNK_SIZE: int = Field(default=600, description="Default chunk size in characters")

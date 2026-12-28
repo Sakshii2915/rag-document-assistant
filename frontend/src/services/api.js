@@ -20,10 +20,32 @@ client.interceptors.request.use((config) => {
   return config;
 });
 
+client.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !originalRequest.url?.includes('/session')
+    ) {
+      originalRequest._retry = true;
+      window.sessionStorage?.removeItem(SESSION_STORAGE_KEY);
+      const newToken = await api.ensureSession(true);
+      if (newToken) {
+        originalRequest.headers['X-Session-Token'] = newToken;
+        return client(originalRequest);
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const api = {
   // Visitor Session Initialization
-  ensureSession: async () => {
-    const existing = window.sessionStorage?.getItem(SESSION_STORAGE_KEY);
+  ensureSession: async (forceRefresh = false) => {
+    const existing = !forceRefresh ? window.sessionStorage?.getItem(SESSION_STORAGE_KEY) : null;
     if (existing) return existing;
     const res = await client.get('/session');
     if (res.data?.session_token) {

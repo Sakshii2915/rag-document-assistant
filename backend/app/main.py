@@ -1,12 +1,17 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, Response, status
+from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from backend.app.core.config import settings
 from backend.app.core.logging import setup_logging, logger
-from backend.app.core.security import get_current_visitor_id, sign_visitor_id, validate_production_session_secret
+from backend.app.core.security import (
+    get_current_visitor_id,
+    issue_visitor_session,
+    sign_visitor_id,
+    validate_production_session_secret,
+)
 from backend.app.database.session import init_db, engine, is_sqlite_fallback
 from backend.app.api.documents import router as documents_router
 from backend.app.api.conversations import router as conversations_router
@@ -97,8 +102,12 @@ def health_check():
 @app.get(f"{settings.API_V1_STR}/session", tags=["Session"])
 def get_or_create_session(request: Request, response: Response):
     """Issue or validate an isolated visitor session token."""
-    visitor_id = get_current_visitor_id(request, response)
-    return {"session_token": sign_visitor_id(visitor_id)}
+    try:
+        visitor_id = get_current_visitor_id(request, response)
+        return {"session_token": sign_visitor_id(visitor_id)}
+    except HTTPException:
+        _, token = issue_visitor_session(response)
+        return {"session_token": token}
 
 
 # Include API Routers
