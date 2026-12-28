@@ -149,3 +149,9 @@ def test_upload_and_chat_rate_limits(client, sample_pdf_path):
         r_chat_limited = client.post("/api/chat/ask", headers=headers, json={"question": "Again?"})
         assert r_chat_limited.status_code == 429
         assert "Retry-After" in r_chat_limited.headers
+
+        # Independent visitor retains separate rate limit
+        client_b = TestClient(app)
+        headers_b = _get_headers(client_b)
+        r_b = client_b.post("/api/chat/ask", headers=headers_b, json={"question": "Visitor B?"})
+        assert r_b.status_code == 200

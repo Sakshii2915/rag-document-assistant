@@ -148,9 +148,8 @@ def enforce_upload_rate_limit(
     request: Request,
     visitor_id: str = Depends(get_current_visitor_id),
 ) -> str:
-    """Enforce per-visitor upload rate limit and return validated visitor_id."""
-    client_ip = request.client.host if request.client else "unknown"
-    key = f"upload:{visitor_id}:{client_ip}"
+    """Enforce per-visitor upload rate limit (proxy-safe, keyed by signed visitor_id)."""
+    key = f"upload:{visitor_id}"
     allowed, retry_after = rate_limiter.check_and_record(
         key,
         max_requests=settings.RATE_LIMIT_UPLOADS_PER_HOUR,
@@ -169,9 +168,8 @@ def enforce_chat_rate_limit(
     request: Request,
     visitor_id: str = Depends(get_current_visitor_id),
 ) -> str:
-    """Enforce per-visitor chat rate limit and return validated visitor_id."""
-    client_ip = request.client.host if request.client else "unknown"
-    key = f"chat:{visitor_id}:{client_ip}"
+    """Enforce per-visitor chat rate limit (proxy-safe, keyed by signed visitor_id)."""
+    key = f"chat:{visitor_id}"
     allowed, retry_after = rate_limiter.check_and_record(
         key,
         max_requests=settings.RATE_LIMIT_CHAT_PER_MINUTE,

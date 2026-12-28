@@ -127,9 +127,20 @@ export default function Sidebar({
               {health?.database?.engine || 'postgres'}
             </span>
           </div>
-          <div className="flex items-center justify-between text-[10px] text-slate-400">
+          <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
             <span>Model:</span>
-            <span className="font-mono text-indigo-400">all-MiniLM-L6-v2 (384d)</span>
+            <span
+              className="font-mono text-indigo-400 truncate max-w-[165px]"
+              title={
+                health?.embeddings?.model
+                  ? `${health.embeddings.model} (${health.embeddings.dimension || 384}d)`
+                  : 'BAAI/bge-small-en-v1.5 (384d)'
+              }
+            >
+              {health?.embeddings?.model
+                ? `${health.embeddings.model} (${health.embeddings.dimension || 384}d)`
+                : 'BAAI/bge-small-en-v1.5 (384d)'}
+            </span>
           </div>
         </div>
       </div>
